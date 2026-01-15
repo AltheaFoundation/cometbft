@@ -721,6 +721,14 @@ func (vals *ValidatorSet) VerifyCommit(chainID string, blockID BlockID,
 		// This means we don't need the validator address or to do any lookup.
 		val := vals.Validators[idx]
 
+		// Validate that the validator address in the commit matches the validator at this index.
+		// This is critical because the ValidatorAddress field is not part of the signed vote bytes,
+		// so a malicious proposer could substitute a different address without invalidating signatures.
+		if !bytes.Equal(val.Address, commitSig.ValidatorAddress) {
+			return fmt.Errorf("wrong validator address (#%d): expected %X, got %X",
+				idx, val.Address, commitSig.ValidatorAddress)
+		}
+
 		// Validate signature.
 		voteSignBytes := commit.VoteSignBytes(chainID, int32(idx))
 		if !val.PubKey.VerifySignature(voteSignBytes, commitSig.Signature) {
@@ -803,6 +811,14 @@ func (vals *ValidatorSet) verifyCommitLightInternal(
 		// The vals and commit have a 1-to-1 correspondance.
 		// This means we don't need the validator address or to do any lookup.
 		val := vals.Validators[idx]
+
+		// Validate that the validator address in the commit matches the validator at this index.
+		// This is critical because the ValidatorAddress field is not part of the signed vote bytes,
+		// so a malicious proposer could substitute a different address without invalidating signatures.
+		if !bytes.Equal(val.Address, commitSig.ValidatorAddress) {
+			return fmt.Errorf("wrong validator address (#%d): expected %X, got %X",
+				idx, val.Address, commitSig.ValidatorAddress)
+		}
 
 		// Validate signature.
 		voteSignBytes := commit.VoteSignBytes(chainID, int32(idx))

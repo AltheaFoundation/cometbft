@@ -45,7 +45,10 @@ func makeTestCommit(height int64, timestamp time.Time) *types.Commit {
 
 func makeBlock(height int64, state sm.State, lastCommit *types.Commit) *types.Block {
 	txs := []types.Tx{make([]byte, types.BlockPartSizeBytes)} // TX taking one block part alone
-	block, _ := state.MakeBlock(height, txs, lastCommit, nil, state.Validators.GetProposer().Address)
+	block, _, err := state.MakeBlock(height, txs, lastCommit, nil, state.Validators.GetProposer().Address)
+	if err != nil {
+		panic(err)
+	}
 	return block
 }
 
@@ -170,7 +173,8 @@ func TestBlockStoreSaveLoadBlock(t *testing.T) {
 
 	// save a block big enough to have two block parts
 	txs := []types.Tx{make([]byte, types.BlockPartSizeBytes)} // TX taking one block part alone
-	block, _ := state.MakeBlock(bs.Height()+1, txs, new(types.Commit), nil, state.Validators.GetProposer().Address)
+	block, _, err := state.MakeBlock(bs.Height()+1, txs, new(types.Commit), nil, state.Validators.GetProposer().Address)
+	require.NoError(t, err)
 	validPartSet := block.MakePartSet(types.BlockPartSizeBytes)
 	require.GreaterOrEqual(t, validPartSet.Total(), uint32(2))
 	part2 = validPartSet.GetPart(1)
