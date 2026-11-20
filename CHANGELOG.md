@@ -6,6 +6,11 @@
 
 ### BUG FIXES
 
+- `[types/time]` require cumulative power strictly greater than half of the
+  included power in `WeightedMedian`, so a validator with less than 1/3 of the
+  power cannot set the median time of a minimum-quorum commit and halt the chain
+  ([GHSA-xhmq-g59g-c4cv](https://github.com/cometbft/cometbft/security/advisories/GHSA-xhmq-g59g-c4cv)) (state-breaking)
+
 ### IMPROVEMENTS
 - `[statesync]` Add configurable `max-snapshot-chunks` parameter to validate max amount of chunks in a `SnapshotResponse`.
   ([\#5548](https://github.com/cometbft/cometbft/pull/5548))
