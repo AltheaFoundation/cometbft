@@ -31,7 +31,8 @@ func NewWeightedTime(time time.Time, weight int64) *WeightedTime {
 	}
 }
 
-// WeightedMedian computes weighted median time for a given array of WeightedTime and the total voting power.
+// WeightedMedian returns the earliest time whose cumulative weight is strictly
+// greater than half the total voting power.
 func WeightedMedian(weightedTimes []*WeightedTime, totalVotingPower int64) (res time.Time) {
 	median := totalVotingPower / 2
 
@@ -47,7 +48,7 @@ func WeightedMedian(weightedTimes []*WeightedTime, totalVotingPower int64) (res 
 
 	for _, weightedTime := range weightedTimes {
 		if weightedTime != nil {
-			if median <= weightedTime.Weight {
+			if median < weightedTime.Weight {
 				res = weightedTime.Time
 				break
 			}

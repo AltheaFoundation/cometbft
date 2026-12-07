@@ -54,3 +54,13 @@ func TestWeightedMedian(t *testing.T) {
 	assert.Equal(t, true, (median.After(t1) || median.Equal(t1)) &&
 		(median.Before(t4) || median.Equal(t4)))
 }
+
+func TestWeightedMedianAtHalfBoundary(t *testing.T) {
+	first := time.Unix(100, 0)
+	second := first.Add(time.Second)
+	// Total validator power is 3k+1 and exactly 2k+1 voted for the block.
+	// A timestamp backed by only k votes does not cross half that quorum.
+	const k = 3
+	times := []*WeightedTime{NewWeightedTime(first, k), NewWeightedTime(second, k+1), nil}
+	assert.Equal(t, second, WeightedMedian(times, 2*k+1))
+}
