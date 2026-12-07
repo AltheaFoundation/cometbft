@@ -876,6 +876,59 @@ func TestValidatorSet_VerifyCommitLightTrusting_ReturnsAsSoonAsTrustLevelSignedI
 	assert.Error(t, err) // counting all signatures detects the malleated signature
 }
 
+func TestValidatorSet_VerifyCommitLightAllSignatures_NilVotes(t *testing.T) {
+	const (
+		chainID     = "test_chain_id"
+		height      = int64(3)
+		votingPower = int64(10)
+	)
+	blockID := makeBlockIDRandom()
+	valSet, privVals := RandValidatorSet(4, votingPower)
+	trustLevel := cmtmath.Fraction{Numerator: 1, Denominator: 3}
+	now := time.Now()
+
+	for _, tc := range []struct {
+		name                string
+		blockVotes          int
+		invalidNilSignature bool
+	}{
+		{name: "insufficient block votes", blockVotes: 1},
+		{name: "sufficient block votes", blockVotes: 3},
+		{name: "invalid nil signature after quorum", blockVotes: 3, invalidNilSignature: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sigs := make([]CommitSig, len(privVals))
+			for i, privVal := range privVals {
+				voteChainID, voteBlockID := chainID, blockID
+				if i >= tc.blockVotes {
+					voteBlockID = BlockID{}
+					if tc.invalidNilSignature {
+						voteChainID = "other_chain_id"
+					}
+				}
+				vote, err := MakeVote(height, voteBlockID, valSet, privVal, voteChainID, now)
+				require.NoError(t, err)
+				sigs[vote.ValidatorIndex] = vote.CommitSig()
+			}
+			commit := NewCommit(height, 0, blockID, sigs)
+
+			quorumErr := valSet.VerifyCommitLightAllSignatures(chainID, blockID, height, commit)
+			trustErr := valSet.VerifyCommitLightTrustingAllSignatures(chainID, commit, trustLevel)
+			switch {
+			case tc.invalidNilSignature:
+				assert.ErrorContains(t, quorumErr, "wrong signature (#3)")
+				assert.ErrorContains(t, trustErr, "wrong signature (#3)")
+			case tc.blockVotes == 1:
+				assert.Equal(t, ErrNotEnoughVotingPowerSigned{Got: votingPower, Needed: 26}, quorumErr)
+				assert.Equal(t, ErrNotEnoughVotingPowerSigned{Got: votingPower, Needed: 13}, trustErr)
+			default:
+				assert.NoError(t, quorumErr)
+				assert.NoError(t, trustErr)
+			}
+		})
+	}
+}
+
 func TestEmptySet(t *testing.T) {
 
 	var valList []*Validator

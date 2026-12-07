@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## v0.34.38-tachyon (unreleased)
+
+- Light-client evidence verification still checks signed nil votes, but only votes for the proposed block count toward quorum and trust thresholds.
+- Proposal median times sort timestamps chronologically even outside the `UnixNano` range. The historical median fallback retains its original ordering and crossing rule.
+
 ## v0.34.37-tachyon
 
 - Proposals use the first timestamp above half of the voting power of commit votes. Historical validation also accepts the pre-fix median, including nil votes. Roll this out as a coordinated upgrade separate from the EVM sender receipt.

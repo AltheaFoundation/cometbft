@@ -64,3 +64,14 @@ func TestWeightedMedianAtHalfBoundary(t *testing.T) {
 	times := []*WeightedTime{NewWeightedTime(first, k), NewWeightedTime(second, k+1), nil}
 	assert.Equal(t, second, WeightedMedian(times, 2*k+1))
 }
+
+func TestWeightedMedianChronologicalOutsideUnixNanoRange(t *testing.T) {
+	first := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	second := first.Add(24 * time.Hour)
+	last := time.Date(2300, 1, 1, 0, 0, 0, 0, time.UTC)
+	// Both crossing rules select the middle entry, isolating the sort order.
+	times := []*WeightedTime{NewWeightedTime(last, 2), NewWeightedTime(first, 2), NewWeightedTime(second, 2)}
+
+	assert.Equal(t, second, WeightedMedian(times, 6))
+	assert.Equal(t, first, WeightedMedianLegacy(times, 6))
+}

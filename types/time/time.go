@@ -37,7 +37,8 @@ func WeightedMedian(weightedTimes []*WeightedTime, totalVotingPower int64) time.
 	return weightedMedian(weightedTimes, totalVotingPower, false)
 }
 
-// WeightedMedianLegacy uses the inclusive crossing rule for historical blocks.
+// WeightedMedianLegacy preserves UnixNano ordering and the inclusive crossing
+// rule for historical blocks.
 func WeightedMedianLegacy(weightedTimes []*WeightedTime, totalVotingPower int64) time.Time {
 	return weightedMedian(weightedTimes, totalVotingPower, true)
 }
@@ -52,7 +53,10 @@ func weightedMedian(weightedTimes []*WeightedTime, totalVotingPower int64, legac
 		if weightedTimes[j] == nil {
 			return true
 		}
-		return weightedTimes[i].Time.UnixNano() < weightedTimes[j].Time.UnixNano()
+		if legacy {
+			return weightedTimes[i].Time.UnixNano() < weightedTimes[j].Time.UnixNano()
+		}
+		return weightedTimes[i].Time.Before(weightedTimes[j].Time)
 	})
 
 	for _, weightedTime := range weightedTimes {

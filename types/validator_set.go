@@ -768,7 +768,8 @@ func (vals *ValidatorSet) VerifyCommitLight(
 
 // VerifyCommitLightAllSignatures verifies +2/3 of the set had signed the given commit.
 //
-// This method DOES check all the signatures.
+// This method checks every non-absent signature, but only votes for the block
+// contribute voting power.
 func (vals *ValidatorSet) VerifyCommitLightAllSignatures(
 	chainID string,
 	blockID BlockID,
@@ -783,7 +784,7 @@ func (vals *ValidatorSet) verifyCommitLightInternal(
 	blockID BlockID,
 	height int64,
 	commit *Commit,
-	countAllSignatures bool,
+	checkAllSignatures bool,
 ) error {
 
 	if vals.Size() != len(commit.Signatures) {
@@ -802,9 +803,8 @@ func (vals *ValidatorSet) verifyCommitLightInternal(
 	talliedVotingPower := int64(0)
 	votingPowerNeeded := vals.TotalVotingPower() * 2 / 3
 	for idx, commitSig := range commit.Signatures {
-		// No need to verify absent or nil votes if not counting all signatures,
-		// but need to verify nil votes if counting all signatures.
-		if (!countAllSignatures && !commitSig.ForBlock()) || (countAllSignatures && commitSig.Absent()) {
+		// Nil votes need verification only when checking all signatures.
+		if commitSig.Absent() || (!checkAllSignatures && !commitSig.ForBlock()) {
 			continue
 		}
 
@@ -826,10 +826,12 @@ func (vals *ValidatorSet) verifyCommitLightInternal(
 			return fmt.Errorf("wrong signature (#%d): %X", idx, commitSig.Signature)
 		}
 
-		talliedVotingPower += val.VotingPower
+		if commitSig.ForBlock() {
+			talliedVotingPower += val.VotingPower
+		}
 
 		// return as soon as +2/3 of the signatures are verified
-		if !countAllSignatures && talliedVotingPower > votingPowerNeeded {
+		if !checkAllSignatures && talliedVotingPower > votingPowerNeeded {
 			return nil
 		}
 	}
@@ -862,7 +864,8 @@ func (vals *ValidatorSet) VerifyCommitLightTrusting(
 // NOTE the given validators do not necessarily correspond to the validator set
 // for this commit, but there may be some intersection.
 //
-// This method DOES check all the signatures.
+// This method checks every non-absent signature from known validators, but only
+// votes for the block contribute voting power.
 func (vals *ValidatorSet) VerifyCommitLightTrustingAllSignatures(
 	chainID string,
 	commit *Commit,
@@ -875,7 +878,7 @@ func (vals *ValidatorSet) verifyCommitLightTrustingInternal(
 	chainID string,
 	commit *Commit,
 	trustLevel cmtmath.Fraction,
-	countAllSignatures bool,
+	checkAllSignatures bool,
 ) error {
 	// sanity check
 	if trustLevel.Denominator == 0 {
@@ -895,9 +898,8 @@ func (vals *ValidatorSet) verifyCommitLightTrustingInternal(
 	votingPowerNeeded := totalVotingPowerMulByNumerator / int64(trustLevel.Denominator)
 
 	for idx, commitSig := range commit.Signatures {
-		// No need to verify absent or nil votes if not counting all signatures,
-		// but need to verify nil votes if counting all signatures.
-		if (!countAllSignatures && !commitSig.ForBlock()) || (countAllSignatures && commitSig.Absent()) {
+		// Nil votes need verification only when checking all signatures.
+		if commitSig.Absent() || (!checkAllSignatures && !commitSig.ForBlock()) {
 			continue
 		}
 
@@ -919,9 +921,11 @@ func (vals *ValidatorSet) verifyCommitLightTrustingInternal(
 				return fmt.Errorf("wrong signature (#%d): %X", idx, commitSig.Signature)
 			}
 
-			talliedVotingPower += val.VotingPower
+			if commitSig.ForBlock() {
+				talliedVotingPower += val.VotingPower
+			}
 
-			if !countAllSignatures && talliedVotingPower > votingPowerNeeded {
+			if !checkAllSignatures && talliedVotingPower > votingPowerNeeded {
 				return nil
 			}
 		}
