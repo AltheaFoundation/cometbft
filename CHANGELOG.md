@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## v0.34.37-tachyon
+
+- Proposals use the first timestamp above half of the voting power of commit votes. Historical validation also accepts the pre-fix median, including nil votes. Roll this out as a coordinated upgrade separate from the EVM sender receipt.
+
 ## v0.34.35
 
 *September 16, 2024*

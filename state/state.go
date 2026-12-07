@@ -270,11 +270,20 @@ func (state State) MakeBlock(
 // the votes sent by honest processes, i.e., a faulty processes can not arbitrarily increase or decrease the
 // computed value.
 func MedianTime(commit *types.Commit, validators *types.ValidatorSet) (time.Time, error) {
+	return medianTime(commit, validators, false)
+}
+
+// MedianTimeLegacy includes nil votes and uses the inclusive crossing rule.
+func MedianTimeLegacy(commit *types.Commit, validators *types.ValidatorSet) (time.Time, error) {
+	return medianTime(commit, validators, true)
+}
+
+func medianTime(commit *types.Commit, validators *types.ValidatorSet, legacy bool) (time.Time, error) {
 	weightedTimes := make([]*cmttime.WeightedTime, len(commit.Signatures))
 	totalVotingPower := int64(0)
 
 	for i, commitSig := range commit.Signatures {
-		if commitSig.BlockIDFlag != types.BlockIDFlagCommit {
+		if commitSig.Absent() || (!legacy && commitSig.BlockIDFlag != types.BlockIDFlagCommit) {
 			continue
 		}
 		_, validator := validators.GetByAddress(commitSig.ValidatorAddress)
@@ -286,6 +295,9 @@ func MedianTime(commit *types.Commit, validators *types.ValidatorSet) (time.Time
 		weightedTimes[i] = cmttime.NewWeightedTime(commitSig.Timestamp, validator.VotingPower)
 	}
 
+	if legacy {
+		return cmttime.WeightedMedianLegacy(weightedTimes, totalVotingPower), nil
+	}
 	return cmttime.WeightedMedian(weightedTimes, totalVotingPower), nil
 }
 

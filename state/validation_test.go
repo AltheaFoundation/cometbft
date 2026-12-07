@@ -302,3 +302,40 @@ func TestValidateBlockEvidence(t *testing.T) {
 		require.NoError(t, err, "height %d", height)
 	}
 }
+
+func TestValidateBlockTimeWithLegacyNilVote(t *testing.T) {
+	state, stateDB, privVals := makeState(4, 2)
+	state.LastBlockID = types.BlockID{
+		Hash:          tmhash.Sum([]byte("last block")),
+		PartSetHeader: types.PartSetHeader{Total: 1, Hash: tmhash.Sum([]byte("last block parts"))},
+	}
+	blockExec := sm.NewBlockExecutor(sm.NewStore(stateDB, sm.StoreOptions{}), log.TestingLogger(), nil, memmock.Mempool{}, sm.EmptyEvidencePool{})
+
+	sigs := make([]types.CommitSig, state.LastValidators.Size())
+	for i := range sigs {
+		_, val := state.LastValidators.GetByIndex(int32(i))
+		id := state.LastBlockID
+		if i == 0 {
+			id = types.BlockID{}
+		}
+		vote, err := types.MakeVote(state.LastBlockHeight, id, state.LastValidators, privVals[val.Address.String()], chainID,
+			state.LastBlockTime.Add(time.Duration(i+1)*time.Second))
+		require.NoError(t, err)
+		sigs[i] = vote.CommitSig()
+	}
+	require.Equal(t, types.BlockIDFlagNil, sigs[0].BlockIDFlag)
+	commit := types.NewCommit(state.LastBlockHeight, 0, state.LastBlockID, sigs)
+	block, _, err := state.MakeBlock(state.LastBlockHeight+1, nil, commit, nil, state.Validators.GetProposer().Address)
+	require.NoError(t, err)
+	require.True(t, sigs[2].Timestamp.Equal(block.Time))
+	require.NoError(t, blockExec.ValidateBlock(state, block))
+
+	legacy, err := sm.MedianTimeLegacy(commit, state.LastValidators)
+	require.NoError(t, err)
+	require.True(t, sigs[1].Timestamp.Equal(legacy))
+	block.Time = legacy
+	require.NoError(t, blockExec.ValidateBlock(state, block))
+
+	block.Time = sigs[3].Timestamp
+	require.ErrorContains(t, blockExec.ValidateBlock(state, block), "invalid block time")
+}

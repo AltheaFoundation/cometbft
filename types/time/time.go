@@ -33,7 +33,16 @@ func NewWeightedTime(time time.Time, weight int64) *WeightedTime {
 
 // WeightedMedian returns the earliest time whose cumulative weight is strictly
 // greater than half the total voting power.
-func WeightedMedian(weightedTimes []*WeightedTime, totalVotingPower int64) (res time.Time) {
+func WeightedMedian(weightedTimes []*WeightedTime, totalVotingPower int64) time.Time {
+	return weightedMedian(weightedTimes, totalVotingPower, false)
+}
+
+// WeightedMedianLegacy uses the inclusive crossing rule for historical blocks.
+func WeightedMedianLegacy(weightedTimes []*WeightedTime, totalVotingPower int64) time.Time {
+	return weightedMedian(weightedTimes, totalVotingPower, true)
+}
+
+func weightedMedian(weightedTimes []*WeightedTime, totalVotingPower int64, legacy bool) (res time.Time) {
 	median := totalVotingPower / 2
 
 	sort.Slice(weightedTimes, func(i, j int) bool {
@@ -48,7 +57,7 @@ func WeightedMedian(weightedTimes []*WeightedTime, totalVotingPower int64) (res 
 
 	for _, weightedTime := range weightedTimes {
 		if weightedTime != nil {
-			if median < weightedTime.Weight {
+			if median < weightedTime.Weight || (legacy && median == weightedTime.Weight) {
 				res = weightedTime.Time
 				break
 			}
