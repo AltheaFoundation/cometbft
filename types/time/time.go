@@ -44,7 +44,7 @@ func WeightedMedian(weightedTimes []*WeightedTime, totalVotingPower int64) (res 
 		if weightedTimes[j] == nil {
 			return true
 		}
-		return weightedTimes[i].Time.UnixNano() < weightedTimes[j].Time.UnixNano()
+		return weightedTimes[i].Time.Before(weightedTimes[j].Time)
 	})
 
 	for _, weightedTime := range weightedTimes {
@@ -59,9 +59,9 @@ func WeightedMedian(weightedTimes []*WeightedTime, totalVotingPower int64) (res 
 	return
 }
 
-// WeightedMedianLegacy is the pre-GHSA-xhmq-g59g-c4cv median: the earliest time whose
-// cumulative weight reaches at least half of totalVotingPower. Only used to accept blocks
-// that unpatched proposers built under the old rule.
+// WeightedMedianLegacy preserves the pre-GHSA-xhmq-g59g-c4cv UnixNano ordering
+// and inclusive crossing rule. Only used to accept blocks that unpatched
+// proposers built under the old rule.
 func WeightedMedianLegacy(weightedTimes []*WeightedTime, totalVotingPower int64) (res time.Time) {
 	median := totalVotingPower / 2
 
